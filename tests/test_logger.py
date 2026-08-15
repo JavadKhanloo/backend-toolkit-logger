@@ -1,9 +1,20 @@
 import json
-from src import configure_logging, get_logger
+
+from src import (
+    LoggingSettings,
+    configure_logging,
+    get_logger,
+)
 
 
 def test_logger_outputs_structured_json(capsys):
-    configure_logging()
+    configure_logging(
+        LoggingSettings(
+            level="INFO",
+            environment="production",
+        ),
+        force=True,
+    )
 
     logger = get_logger("test")
 
@@ -15,7 +26,15 @@ def test_logger_outputs_structured_json(capsys):
 
     captured = capsys.readouterr()
 
-    output = json.loads(captured.out)
+    lines = [
+        line
+        for line in captured.out.splitlines()
+        if line.strip()
+    ]
+
+    assert len(lines) == 1
+
+    output = json.loads(lines[0])
 
     assert output["event"] == "user_created"
     assert output["user_id"] == 123
@@ -25,11 +44,13 @@ def test_logger_outputs_structured_json(capsys):
 
 
 def test_logger_respects_log_level(capsys):
-    from src import LoggingSettings
-
-    settings = LoggingSettings(level="WARNING")
-
-    configure_logging(settings)
+    configure_logging(
+        LoggingSettings(
+            level="WARNING",
+            environment="production",
+        ),
+        force=True,
+    )
 
     logger = get_logger("test")
 
@@ -53,7 +74,13 @@ def test_logger_respects_log_level(capsys):
 
 
 def test_logger_exception_includes_exception_information(capsys):
-    configure_logging()
+    configure_logging(
+        LoggingSettings(
+            level="INFO",
+            environment="production",
+        ),
+        force=True,
+    )
 
     logger = get_logger("test")
 
@@ -64,7 +91,15 @@ def test_logger_exception_includes_exception_information(capsys):
 
     captured = capsys.readouterr()
 
-    output = json.loads(captured.out)
+    lines = [
+        line
+        for line in captured.out.splitlines()
+        if line.strip()
+    ]
+
+    assert len(lines) == 1
+
+    output = json.loads(lines[0])
 
     assert output["event"] == "operation_failed"
     assert output["level"] == "error"
