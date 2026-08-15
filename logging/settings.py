@@ -1,4 +1,0 @@
-class LoggingSettings:
-    level
-    environment
-    
