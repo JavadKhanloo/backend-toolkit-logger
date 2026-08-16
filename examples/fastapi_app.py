@@ -1,10 +1,15 @@
 from fastapi import FastAPI
 
-from src import get_logger, setup_fastapi
+from src import LoggingSettings, get_logger, setup_fastapi
 
 
 app = FastAPI()
-setup_fastapi(app)
+setup_fastapi(
+    app,
+    LoggingSettings(
+        file="logs/app.log",
+    ),
+)
 
 logger = get_logger(__name__)
 

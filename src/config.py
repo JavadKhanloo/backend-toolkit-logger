@@ -1,5 +1,6 @@
 import logging
 import sys
+from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from typing import Final
 
@@ -123,8 +124,10 @@ def _create_file_handler(
     log_path = Path(settings.file)
     log_path.parent.mkdir(parents=True, exist_ok=True)
 
-    handler = logging.FileHandler(
+    handler = RotatingFileHandler(
         log_path,
+        maxBytes=settings.file_max_bytes,
+        backupCount=settings.file_backup_count,
         encoding="utf-8",
     )
 

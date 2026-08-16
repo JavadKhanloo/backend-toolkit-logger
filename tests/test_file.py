@@ -1,5 +1,6 @@
 import json
 import logging
+from logging.handlers import RotatingFileHandler
 
 import pytest
 
@@ -148,3 +149,54 @@ def test_file_output_is_json_in_development(tmp_path, capsys):
 
     assert "mixed_outputs" in captured.out
     assert file_output["event"] == "mixed_outputs"
+
+
+def test_file_handler_is_rotating(tmp_path):
+    log_file = tmp_path / "app.log"
+
+    configure_logging(
+        LoggingSettings(
+            level="INFO",
+            environment="production",
+            console=False,
+            file=str(log_file),
+        ),
+        force=True,
+    )
+
+    handlers = _toolkit_handlers()
+
+    assert len(handlers) == 1
+    assert isinstance(handlers[0], RotatingFileHandler)
+    assert handlers[0].maxBytes == 10 * 1024 * 1024
+    assert handlers[0].backupCount == 5
+
+
+def test_log_file_rotates_when_max_bytes_exceeded(tmp_path):
+    log_file = tmp_path / "app.log"
+
+    configure_logging(
+        LoggingSettings(
+            level="INFO",
+            environment="production",
+            console=False,
+            file=str(log_file),
+            file_max_bytes=400,
+            file_backup_count=2,
+        ),
+        force=True,
+    )
+
+    logger = get_logger("test")
+
+    for index in range(30):
+        logger.info(
+            "rotation_message",
+            index=index,
+            payload="x" * 80,
+        )
+
+    _flush_toolkit_handlers()
+
+    assert log_file.exists()
+    assert (tmp_path / "app.log.1").exists()

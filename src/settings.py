@@ -44,3 +44,13 @@ class LoggingSettings(BaseSettings):
         default=None,
         description="Optional log file path.",
     )
+
+    file_max_bytes: int = Field(
+        default=10 * 1024 * 1024,
+        description="Rotate the log file after this many bytes.",
+    )
+
+    file_backup_count: int = Field(
+        default=5,
+        description="Number of rotated log files to keep.",
+    )
