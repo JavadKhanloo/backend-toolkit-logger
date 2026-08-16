@@ -6,6 +6,7 @@ import structlog
 
 from .renderers import get_renderer
 from .settings import LoggingSettings
+from .redaction import redact_event
 
 
 _CONFIGURED: bool = False
@@ -71,6 +72,7 @@ def _create_processor_formatter(
                 fmt="iso",
                 utc=True,
             ),
+            redact_event,
         ],
     )
 
@@ -157,6 +159,7 @@ def configure_logging(
             ),
             structlog.processors.StackInfoRenderer(),
             structlog.processors.format_exc_info,
+            redact_event,
             structlog.processors.UnicodeDecoder(),
             structlog.stdlib.ProcessorFormatter.wrap_for_formatter,
         ],

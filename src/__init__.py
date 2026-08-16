@@ -15,4 +15,5 @@ __all__ = [
     "clear_context",
     "get_context",
     "get_renderer",
+    "redact_event",
 ]
