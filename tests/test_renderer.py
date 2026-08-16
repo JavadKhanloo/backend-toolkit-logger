@@ -1,10 +1,13 @@
 import json
 import re
 
+import structlog
+
 from src import (
     LoggingSettings,
     configure_logging,
     get_logger,
+    get_renderer,
 )
 
 
@@ -70,3 +73,26 @@ def test_development_renderer_outputs_human_readable_log(capsys):
 
     assert "user_created" in output
     assert "user_id=123" in output 
+
+
+def test_development_renderer_can_disable_colors():
+    renderer = get_renderer(
+        "development",
+        colors=False,
+    )
+
+    assert isinstance(
+        renderer,
+        structlog.dev.ConsoleRenderer,
+    )
+
+
+def test_production_renderer_is_json_renderer():
+    renderer = get_renderer(
+        "production",
+    )
+
+    assert isinstance(
+        renderer,
+        structlog.processors.JSONRenderer,
+    )

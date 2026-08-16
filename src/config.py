@@ -27,18 +27,21 @@ def _get_log_level(level_name: str) -> int:
     return level
 
 
-def _remove_toolkit_handler(root_logger: logging.Logger) -> None:
+def _remove_toolkit_handler(
+    root_logger: logging.Logger,
+) -> None:
     """
-    Remove only the handler previously installed by the toolkit.
-
-    External handlers, such as pytest or uvicorn handlers,
-    are intentionally left untouched.
+    Remove only handlers previously installed by the toolkit.
     """
 
     handlers_to_remove = [
         handler
         for handler in root_logger.handlers
-        if getattr(handler, TOOLKIT_HANDLER_MARKER, False)
+        if getattr(
+            handler,
+            TOOLKIT_HANDLER_MARKER,
+            False,
+        )
     ]
 
     for handler in handlers_to_remove:
@@ -46,7 +49,34 @@ def _remove_toolkit_handler(root_logger: logging.Logger) -> None:
         handler.close()
 
 
-def _create_toolkit_handler() -> logging.StreamHandler:
+def _create_processor_formatter(
+    settings: LoggingSettings,
+) -> structlog.stdlib.ProcessorFormatter:
+    """
+    Create the formatter used by the standard-library logging handler.
+    """
+
+    renderer = get_renderer(
+        settings.environment,
+        colors=settings.colors,
+    )
+
+    return structlog.stdlib.ProcessorFormatter(
+        processor=renderer,
+        foreign_pre_chain=[
+            structlog.contextvars.merge_contextvars,
+            structlog.stdlib.add_logger_name,
+            structlog.processors.add_log_level,
+            structlog.processors.TimeStamper(
+                fmt="iso",
+                utc=True,
+            ),
+        ],
+    )
+
+def _create_toolkit_handler(
+    settings: LoggingSettings,
+) -> logging.StreamHandler:
     """
     Create the stdout handler owned by the toolkit.
     """
@@ -59,8 +89,12 @@ def _create_toolkit_handler() -> logging.StreamHandler:
         True,
     )
 
+    handler.setLevel(
+        _get_log_level(settings.level),
+    )
+
     handler.setFormatter(
-        logging.Formatter("%(message)s"),
+        _create_processor_formatter(settings),
     )
 
     return handler
@@ -72,15 +106,11 @@ def configure_logging(
     force: bool = False,
 ) -> None:
     """
-    Configure the application logging system.
+    Configure application logging.
 
-    Calling this function multiple times is safe.
+    The configuration is idempotent by default.
 
-    By default, once logging has been configured, subsequent calls
-    are ignored.
-
-    Pass force=True when the toolkit logging configuration must
-    be rebuilt.
+    Use force=True to rebuild the toolkit-owned logging configuration.
     """
 
     global _CONFIGURED
@@ -88,30 +118,38 @@ def configure_logging(
     if settings is None:
         settings = LoggingSettings()
 
-    level = _get_log_level(settings.level)
+    level = _get_log_level(
+        settings.level,
+    )
 
     if _CONFIGURED and not force:
         return
 
     root_logger = logging.getLogger()
 
-    _remove_toolkit_handler(root_logger)
+    _remove_toolkit_handler(
+        root_logger,
+    )
 
     root_logger.setLevel(level)
 
-    toolkit_handler = _create_toolkit_handler()
+    toolkit_handler = _create_toolkit_handler(
+        settings,
+    )
 
-    toolkit_handler.setLevel(level)
-
-    root_logger.addHandler(toolkit_handler)
+    root_logger.addHandler(
+        toolkit_handler,
+    )
 
     renderer = get_renderer(
         settings.environment,
+        colors=settings.colors,
     )
 
     structlog.configure(
         processors=[
             structlog.contextvars.merge_contextvars,
+            structlog.stdlib.add_logger_name,
             structlog.processors.add_log_level,
             structlog.processors.TimeStamper(
                 fmt="iso",
@@ -120,7 +158,7 @@ def configure_logging(
             structlog.processors.StackInfoRenderer(),
             structlog.processors.format_exc_info,
             structlog.processors.UnicodeDecoder(),
-            renderer,
+            structlog.stdlib.ProcessorFormatter.wrap_for_formatter,
         ],
         wrapper_class=structlog.make_filtering_bound_logger(
             level,
@@ -132,7 +170,9 @@ def configure_logging(
     _CONFIGURED = True
 
 
-def get_logger(name: str | None = None):
+def get_logger(
+    name: str | None = None,
+):
     """
     Return a structlog logger.
     """

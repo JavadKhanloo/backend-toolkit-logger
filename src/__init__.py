@@ -5,6 +5,7 @@ from .context import (
     get_context,
 )
 from .settings import LoggingSettings
+from .renderers import get_renderer
 
 __all__ = [
     "LoggingSettings",
@@ -13,4 +14,5 @@ __all__ = [
     "bind_context",
     "clear_context",
     "get_context",
+    "get_renderer",
 ]

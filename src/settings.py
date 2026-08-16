@@ -4,14 +4,15 @@ from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-LoggingEnvironment = Literal["development", "production"]
+LoggingEnvironment = Literal[
+    "development",
+    "production",
+]
 
 
 class LoggingSettings(BaseSettings):
     """
     Configuration for the toolkit logging system.
-
-    Values can be provided through environment variables.
     """
 
     model_config = SettingsConfigDict(
@@ -27,4 +28,9 @@ class LoggingSettings(BaseSettings):
     environment: LoggingEnvironment = Field(
         default="development",
         description="Current application environment.",
+    )
+
+    colors: bool = Field(
+        default=True,
+        description="Enable ANSI colors for development logs.",
     )
