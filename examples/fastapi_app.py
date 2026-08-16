@@ -1,23 +1,10 @@
 from fastapi import FastAPI
 
-from src import (
-    LoggingSettings,
-    RequestContextMiddleware,
-    configure_logging,
-    get_logger,
-)
+from src import get_logger, setup_fastapi
 
-
-configure_logging(
-    LoggingSettings(
-        level="INFO",
-        environment="development",
-        colors=True,
-    ),
-)
 
 app = FastAPI()
-app.add_middleware(RequestContextMiddleware)
+setup_fastapi(app)
 
 logger = get_logger(__name__)
 

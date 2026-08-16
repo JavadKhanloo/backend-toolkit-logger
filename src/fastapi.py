@@ -1,10 +1,11 @@
 from uuid import uuid4
 
-from fastapi import Request
+from fastapi import FastAPI, Request
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from .config import get_logger
+from .config import configure_logging, get_logger
 from .context import bind_context, clear_context
+from .settings import LoggingSettings
 
 
 logger = get_logger("http")
@@ -58,3 +59,20 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
 
         finally:
             clear_context()
+
+
+def setup_fastapi(
+    app: FastAPI,
+    settings: LoggingSettings | None = None,
+    *,
+    force: bool = False,
+) -> None:
+    """
+    Configure logging and attach request-context middleware.
+    """
+
+    configure_logging(
+        settings,
+        force=force,
+    )
+    app.add_middleware(RequestContextMiddleware)

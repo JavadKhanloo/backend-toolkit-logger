@@ -11,6 +11,7 @@ from src import (
     configure_logging,
     get_context,
     get_logger,
+    setup_fastapi,
 )
 
 
@@ -150,4 +151,41 @@ def test_middleware_logs_failed_requests(capsys):
     assert events["request_failed"]["request_id"] == events["request_started"]["request_id"]
     assert "exception" in events["request_failed"]
     assert "request_finished" not in events
+    assert get_context() == {}
+
+
+def test_setup_fastapi_configures_logging_and_middleware(capsys):
+    app = FastAPI()
+
+    @app.get("/health")
+    def health():
+        logger = get_logger("app")
+        logger.info("health_checked")
+        return {"status": "ok"}
+
+    setup_fastapi(
+        app,
+        LoggingSettings(
+            level="INFO",
+            environment="production",
+        ),
+        force=True,
+    )
+
+    response = TestClient(app).get(
+        "/health",
+        headers={"X-Request-ID": "req-setup"},
+    )
+
+    assert response.status_code == 200
+    assert response.headers["X-Request-ID"] == "req-setup"
+
+    events = {
+        event["event"]: event
+        for event in _parse_events(capsys.readouterr().out)
+    }
+
+    assert events["request_started"]["request_id"] == "req-setup"
+    assert events["health_checked"]["path"] == "/health"
+    assert events["request_finished"]["status_code"] == 200
     assert get_context() == {}
