@@ -71,8 +71,11 @@ def test_development_renderer_outputs_human_readable_log(capsys):
     captured = capsys.readouterr()
     output = _plain_text(captured.out)
 
+    assert "[info]" in output
     assert "user_created" in output
-    assert "user_id=123" in output 
+    assert "user_id=123" in output
+    assert "[info     ]" not in output
+    assert "user_created                " not in output 
 
 
 def test_development_renderer_can_disable_colors():

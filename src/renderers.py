@@ -13,6 +13,8 @@ def get_renderer(
     if environment == "development":
         return structlog.dev.ConsoleRenderer(
             colors=colors,
+            pad_event_to=0,
+            pad_level=False,
         )
 
     if environment == "production":
