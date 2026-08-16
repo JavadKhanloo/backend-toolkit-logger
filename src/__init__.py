@@ -4,8 +4,9 @@ from .context import (
     clear_context,
     get_context,
 )
-from .settings import LoggingSettings
+from .fastapi import RequestContextMiddleware
 from .renderers import get_renderer
+from .settings import LoggingSettings
 
 __all__ = [
     "LoggingSettings",
@@ -16,4 +17,5 @@ __all__ = [
     "get_context",
     "get_renderer",
     "redact_event",
+    "RequestContextMiddleware",
 ]
