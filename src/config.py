@@ -1,5 +1,6 @@
 import logging
 import sys
+from pathlib import Path
 from typing import Final
 
 import structlog
@@ -52,14 +53,17 @@ def _remove_toolkit_handler(
 
 def _create_processor_formatter(
     settings: LoggingSettings,
+    *,
+    environment: str,
+    colors: bool,
 ) -> structlog.stdlib.ProcessorFormatter:
     """
-    Create the formatter used by the standard-library logging handler.
+    Create the formatter used by a toolkit logging handler.
     """
 
     renderer = get_renderer(
-        settings.environment,
-        colors=settings.colors,
+        environment,
+        colors=colors,
     )
 
     return structlog.stdlib.ProcessorFormatter(
@@ -76,30 +80,87 @@ def _create_processor_formatter(
         ],
     )
 
-def _create_toolkit_handler(
-    settings: LoggingSettings,
-) -> logging.StreamHandler:
-    """
-    Create the stdout handler owned by the toolkit.
-    """
 
-    handler = logging.StreamHandler(sys.stdout)
-
+def _mark_toolkit_handler(
+    handler: logging.Handler,
+) -> logging.Handler:
     setattr(
         handler,
         TOOLKIT_HANDLER_MARKER,
         True,
     )
+    return handler
+
+
+def _create_console_handler(
+    settings: LoggingSettings,
+) -> logging.Handler:
+    handler = logging.StreamHandler(sys.stdout)
+
+    _mark_toolkit_handler(handler)
 
     handler.setLevel(
         _get_log_level(settings.level),
     )
 
     handler.setFormatter(
-        _create_processor_formatter(settings),
+        _create_processor_formatter(
+            settings,
+            environment=settings.environment,
+            colors=settings.colors,
+        ),
     )
 
     return handler
+
+
+def _create_file_handler(
+    settings: LoggingSettings,
+) -> logging.Handler:
+    if settings.file is None:
+        raise ValueError("file is required for the file handler")
+
+    log_path = Path(settings.file)
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+
+    handler = logging.FileHandler(
+        log_path,
+        encoding="utf-8",
+    )
+
+    _mark_toolkit_handler(handler)
+
+    handler.setLevel(
+        _get_log_level(settings.level),
+    )
+
+    handler.setFormatter(
+        _create_processor_formatter(
+            settings,
+            environment="production",
+            colors=False,
+        ),
+    )
+
+    return handler
+
+
+def _create_toolkit_handlers(
+    settings: LoggingSettings,
+) -> list[logging.Handler]:
+    handlers: list[logging.Handler] = []
+
+    if settings.console:
+        handlers.append(
+            _create_console_handler(settings),
+        )
+
+    if settings.file:
+        handlers.append(
+            _create_file_handler(settings),
+        )
+
+    return handlers
 
 
 def configure_logging(
@@ -135,13 +196,8 @@ def configure_logging(
 
     root_logger.setLevel(level)
 
-    toolkit_handler = _create_toolkit_handler(
-        settings,
-    )
-
-    root_logger.addHandler(
-        toolkit_handler,
-    )
+    for handler in _create_toolkit_handlers(settings):
+        root_logger.addHandler(handler)
 
     renderer = get_renderer(
         settings.environment,

@@ -34,3 +34,13 @@ class LoggingSettings(BaseSettings):
         default=True,
         description="Enable ANSI colors for development logs.",
     )
+
+    console: bool = Field(
+        default=True,
+        description="Write logs to stdout.",
+    )
+
+    file: str | None = Field(
+        default=None,
+        description="Optional log file path.",
+    )
