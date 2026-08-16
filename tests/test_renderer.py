@@ -3,7 +3,7 @@ import re
 
 import structlog
 
-from src import (
+from backend_toolkit_logger import (
     LoggingSettings,
     configure_logging,
     get_logger,

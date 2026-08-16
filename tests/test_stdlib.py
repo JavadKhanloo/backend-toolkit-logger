@@ -1,7 +1,7 @@
 import json
 import logging
 
-from src import (
+from backend_toolkit_logger import (
     LoggingSettings,
     bind_context,
     clear_context,

@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from src import get_logger, setup_fastapi
+from backend_toolkit_logger import get_logger, setup_fastapi
 
 
 app = FastAPI()

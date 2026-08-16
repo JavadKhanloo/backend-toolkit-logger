@@ -1,4 +1,4 @@
-from src import LoggingSettings
+from backend_toolkit_logger import LoggingSettings
 
 
 settings = LoggingSettings()

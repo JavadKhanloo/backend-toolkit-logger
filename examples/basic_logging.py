@@ -1,4 +1,4 @@
-from src import configure_logging, get_logger
+from backend_toolkit_logger import configure_logging, get_logger
 
 
 configure_logging()

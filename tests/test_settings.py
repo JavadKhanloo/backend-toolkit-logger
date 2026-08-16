@@ -1,6 +1,6 @@
 import os
 
-from src import LoggingSettings
+from backend_toolkit_logger import LoggingSettings
 
 
 def test_default_logging_settings():

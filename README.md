@@ -2,25 +2,20 @@
 
 Reusable structured logging for FastAPI.
 
-## Install from GitHub
+## Install in a new project
 
 ```bash
-uv add git+https://github.com/YOUR_GITHUB_USERNAME/backend-toolkit-logger
+uv add fastapi --extra standard
+uv add git+https://github.com/JavadKhanloo/backend-toolkit-logger
 ```
 
-Or with pip:
+Copy `.env.example` to `.env` and change values if needed.
 
-```bash
-pip install git+https://github.com/YOUR_GITHUB_USERNAME/backend-toolkit-logger
-```
-
-## Use in FastAPI
-
-Copy `.env.example` to `.env`, then:
+## Use
 
 ```python
 from fastapi import FastAPI
-from src import get_logger, setup_fastapi
+from backend_toolkit_logger import get_logger, setup_fastapi
 
 app = FastAPI()
 setup_fastapi(app)
@@ -34,4 +29,14 @@ def health():
     return {"status": "ok"}
 ```
 
-`setup_fastapi` reads `.env`, configures logging, and adds request-context middleware.
+The Python import is `backend_toolkit_logger` because package names cannot contain `-`.
+
+`setup_fastapi` reads `.env`, configures console and file logging, and adds request-context middleware.
+
+## Run
+
+```bash
+uv run fastapi dev
+```
+
+This starts the FastAPI dev server. Open `/health` to see request logs in the console and in `logs/app.log`.

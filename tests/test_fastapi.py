@@ -5,7 +5,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from src import (
+from backend_toolkit_logger import (
     LoggingSettings,
     RequestContextMiddleware,
     configure_logging,

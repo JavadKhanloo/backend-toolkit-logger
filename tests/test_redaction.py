@@ -1,6 +1,6 @@
 import json
 
-from src import (
+from backend_toolkit_logger import (
     LoggingSettings,
     bind_context,
     clear_context,
@@ -10,7 +10,7 @@ from src import (
     clear_context,
 )
 
-from src.redaction import (
+from backend_toolkit_logger.redaction import (
     REDACTED_VALUE,
     redact_value,
 )
