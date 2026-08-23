@@ -1,3 +1,4 @@
+from typing import Any
 from uuid import uuid4
 
 from fastapi import FastAPI, Request
@@ -63,13 +64,18 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
 
 def setup_fastapi(
     app: FastAPI,
-    settings: LoggingSettings | None = None,
+    settings: LoggingSettings | Any | None = None,
     *,
     force: bool = False,
 ) -> None:
     """
     Configure logging and attach request-context middleware.
+
+    Pass the config package `logging` group so one `.env` drives both packages.
     """
+
+    if settings is not None and not isinstance(settings, LoggingSettings):
+        settings = LoggingSettings.from_object(settings)
 
     configure_logging(
         settings,

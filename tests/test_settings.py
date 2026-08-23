@@ -15,6 +15,10 @@ def test_default_logging_settings():
 
 
 def test_logging_settings_from_environment(monkeypatch):
+    for key in list(os.environ):
+        if key.startswith("LOGGING__"):
+            monkeypatch.delenv(key, raising=False)
+
     monkeypatch.setenv("LOG_LEVEL", "DEBUG")
     monkeypatch.setenv("LOG_ENVIRONMENT", "production")
     monkeypatch.setenv("LOG_CONSOLE", "false")
@@ -32,22 +36,76 @@ def test_logging_settings_from_environment(monkeypatch):
     assert settings.file_backup_count == 3
 
 
-def test_logging_settings_from_env_file(tmp_path, monkeypatch):
+def test_logging_settings_from_nested_environment(monkeypatch):
     for key in list(os.environ):
         if key.startswith("LOG_"):
+            monkeypatch.delenv(key, raising=False)
+
+    monkeypatch.setenv("LOGGING__LEVEL", "DEBUG")
+    monkeypatch.setenv("LOGGING__ENVIRONMENT", "production")
+    monkeypatch.setenv("LOGGING__COLORS", "false")
+    monkeypatch.setenv("LOGGING__CONSOLE", "true")
+    monkeypatch.setenv("LOGGING__FILE", "logs/app.log")
+    monkeypatch.setenv("LOGGING__FILE_MAX_BYTES", "2048")
+    monkeypatch.setenv("LOGGING__FILE_BACKUP_COUNT", "2")
+
+    settings = LoggingSettings(_env_file=None)
+
+    assert settings.level == "DEBUG"
+    assert settings.environment == "production"
+    assert settings.colors is False
+    assert settings.console is True
+    assert settings.file == "logs/app.log"
+    assert settings.file_max_bytes == 2048
+    assert settings.file_backup_count == 2
+
+
+def test_logging_settings_from_object_maps_json_logs():
+    class LegacyLoggingConfig:
+        level = "INFO"
+        json_logs = True
+
+    settings = LoggingSettings.from_object(LegacyLoggingConfig())
+
+    assert settings.environment == "production"
+
+
+def test_logging_settings_from_object():
+    class LoggingConfig:
+        level = "WARNING"
+        environment = "production"
+        colors = False
+        console = True
+        file = "logs/app.log"
+        file_max_bytes = 4096
+        file_backup_count = 1
+
+    settings = LoggingSettings.from_object(LoggingConfig())
+
+    assert settings.level == "WARNING"
+    assert settings.environment == "production"
+    assert settings.colors is False
+    assert settings.file == "logs/app.log"
+    assert settings.file_max_bytes == 4096
+    assert settings.file_backup_count == 1
+
+
+def test_logging_settings_from_env_file(tmp_path, monkeypatch):
+    for key in list(os.environ):
+        if key.startswith("LOG_") or key.startswith("LOGGING__"):
             monkeypatch.delenv(key, raising=False)
 
     env_file = tmp_path / ".env"
     env_file.write_text(
         "\n".join(
             [
-                "LOG_LEVEL=WARNING",
-                "LOG_ENVIRONMENT=production",
-                "LOG_COLORS=false",
-                "LOG_CONSOLE=true",
-                "LOG_FILE=logs/app.log",
-                "LOG_FILE_MAX_BYTES=2048",
-                "LOG_FILE_BACKUP_COUNT=2",
+                "LOGGING__LEVEL=WARNING",
+                "LOGGING__ENVIRONMENT=production",
+                "LOGGING__COLORS=false",
+                "LOGGING__CONSOLE=true",
+                "LOGGING__FILE=logs/app.log",
+                "LOGGING__FILE_MAX_BYTES=2048",
+                "LOGGING__FILE_BACKUP_COUNT=2",
             ]
         ),
         encoding="utf-8",

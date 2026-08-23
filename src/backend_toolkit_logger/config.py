@@ -2,7 +2,7 @@ import logging
 import sys
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
-from typing import Final
+from typing import Any, Final
 
 import structlog
 
@@ -167,7 +167,7 @@ def _create_toolkit_handlers(
 
 
 def configure_logging(
-    settings: LoggingSettings | None = None,
+    settings: LoggingSettings | Any | None = None,
     *,
     force: bool = False,
 ) -> None:
@@ -183,6 +183,8 @@ def configure_logging(
 
     if settings is None:
         settings = LoggingSettings()
+    elif not isinstance(settings, LoggingSettings):
+        settings = LoggingSettings.from_object(settings)
 
     level = _get_log_level(
         settings.level,
